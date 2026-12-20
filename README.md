@@ -223,32 +223,3 @@ Ne déduisez **aucun taux de détection** de la seule réussite de `test_app.py`
 | `add_js` supprimé dans `pypdf` | Installer temporairement `pypdf<7` pour la suite actuelle, ou mettre à jour les tests. |
 | `TEST_BENIGN_PE=...` non reconnu | Utiliser `$env:TEST_BENIGN_PE = "..."` sous PowerShell. |
 | `GET /favicon.ico 404` | Icône absente ; cela ne signifie pas que le scan a échoué. |
-
-## Limites (à lire avant de bloquer de vrais utilisateurs)
-
-**Le modèle ML (PE) :**
-- Il ne regarde que 15 champs d'en-tête, dont beaucoup décrivent le *compilateur* (version de l'éditeur de liens,
-  tailles de pile, présence d'un répertoire de debug), pas le comportement. Il a surtout appris les particularités
-  du dataset d'entraînement.
-- **Faux positifs mesurés** sur 14 exécutables Windows légitimes distincts (lanceurs pip/setuptools) : les 4 exécutables
-  32 bits Intel sont signalés (2 `SUSPECT`, 2 `A_EXAMINER`), les 10 autres (64 bits, ARM) passent. Conséquence : les
-  *wheels* `pip` (qui contiennent ces lanceurs) sortent `SUSPECT`. Échantillon petit et peu varié : ce n'est pas un taux,
-  c'est un signal d'alarme. À corriger en élargissant le corpus bénin ; en attendant, `ALLOWLIST_FILE`.
-- Un ransomware packé, recompilé ou signé peut passer.
-
-**Le moteur de règles :**
-- Ce sont des heuristiques écrites à la main, vérifiées sur des échantillons **synthétiques** inoffensifs et sur ~9 700
-  fichiers légitimes (0 faux positif hors modèle PE et hors ELF non évalués). **Le taux de détection sur de vrais
-  malwares n'a pas été mesuré** : il faut le faire avec un corpus étiqueté avant de communiquer un chiffre.
-- Pas d'analyse des flux d'obfuscation poussée : macros VBA non décompilées (présence signalée, contenu non lu),
-  PDF en flux non-Flate, JavaScript fortement obfusqué.
-- Formats non ouverts : 7z, RAR, ISO, CAB, VHD (classés `A_EXAMINER`). Ajouter `py7zr`/`rarfile` est possible mais
-  demande des garde-fous anti-bombe dédiés.
-- Un fichier protégé par mot de passe ne peut pas être inspecté (classé `A_EXAMINER`).
-
-**Ce que ce service n'est pas** : une analyse statique d'**envois de fichiers** ne protège pas un poste ou un
-serveur déjà infecté. Le blocage d'un ransomware **en cours d'exécution** relève d'une détection comportementale
-(chiffrement massif, entropie qui monte, fichiers « piège ») sur la machine ; voir plus bas.
-
-- Le modèle est un fichier `joblib` (pickle) : ne chargez que des modèles dont vous maîtrisez la source.
-
