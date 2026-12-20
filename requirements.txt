@@ -1,0 +1,6 @@
+pefile>=2023.2.7
+scikit-learn==1.9.1
+pandas
+joblib
+flask>=3.0
+gunicorn>=22.0

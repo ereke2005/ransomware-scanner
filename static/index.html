@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérifier un fichier</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --mute:#667085; --line:#dfe3ea; --accent:#2f5bea; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151c; --card:#1b2029; --ink:#e8ebf2; --mute:#9aa3b5; --line:#2c3340; --accent:#6f8cff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 1.5rem; margin: 0 0 6px; }
+  p.sub { color: var(--mute); margin: 0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  #drop { border:2px dashed var(--line); border-radius:10px; padding:32px 16px; text-align:center; cursor:pointer; color:var(--mute); }
+  #drop.over { border-color: var(--accent); color: var(--accent); }
+  button { margin-top:14px; width:100%; padding:11px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:1rem; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  #result { margin-top:18px; display:none; }
+  .badge { display:inline-block; padding:3px 12px; border-radius:999px; color:#fff; font-weight:600; font-size:.85rem; }
+  .SUSPECT { background:#c0392b; } .A_EXAMINER { background:#d9822b; }
+  .PROBABLEMENT_BENIN { background:#2e9b5f; } .NON_ANALYSABLE { background:#6b7280; }
+  code { font-size:.78rem; word-break:break-all; color:var(--mute); }
+  .note { margin-top:18px; font-size:.82rem; color:var(--mute); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Vérifier un fichier</h1>
+  <p class="sub">Déposez n'importe quel fichier (exécutable, PDF, document Office, archive zip, script…) pour l'analyser. Le fichier n'est jamais exécuté ni conservé.</p>
+  <div class="card">
+    <div id="drop" tabindex="0">Glissez un fichier ici ou cliquez pour choisir</div>
+    <input id="file" type="file" hidden>
+    <button id="go" disabled>Analyser</button>
+    <div id="result">
+      <span id="badge" class="badge"></span>
+      <p id="msg"></p>
+      <p>Empreinte SHA-256 :<br><code id="sha"></code></p>
+    </div>
+  </div>
+  <p class="note">Analyse automatique des caractéristiques techniques du fichier. Elle ne remplace pas un antivirus :
+  un résultat « probablement bénin » n'est pas une garantie, et un faux positif reste possible.</p>
+</main>
+<script>
+  const drop = document.getElementById('drop'), input = document.getElementById('file'),
+        go = document.getElementById('go'), res = document.getElementById('result');
+  let chosen = null;
+  function pick(f) { chosen = f; drop.textContent = f ? f.name : 'Glissez un fichier ici ou cliquez pour choisir'; go.disabled = !f; res.style.display = 'none'; }
+  drop.addEventListener('click', () => input.click());
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter') input.click(); });
+  input.addEventListener('change', () => pick(input.files[0] || null));
+  ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => pick(e.dataTransfer.files[0] || null));
+  go.addEventListener('click', async () => {
+    if (!chosen) return;
+    go.disabled = true; go.textContent = 'Analyse en cours…';
+    const fd = new FormData(); fd.append('file', chosen);
+    try {
+      const r = await fetch('/check', { method: 'POST', body: fd });
+      const j = await r.json();
+      res.style.display = 'block';
+      const badge = document.getElementById('badge');
+      if (!r.ok) { badge.className = 'badge NON_ANALYSABLE'; badge.textContent = 'ERREUR'; document.getElementById('msg').textContent = j.error || 'Erreur'; document.getElementById('sha').textContent = ''; }
+      else {
+        badge.className = 'badge ' + j.verdict;
+        badge.textContent = j.verdict.replaceAll('_', ' ');
+        document.getElementById('msg').textContent = j.message;
+        document.getElementById('sha').textContent = j.sha256;
+      }
+    } catch (e) {
+      res.style.display = 'block';
+      document.getElementById('msg').textContent = 'Impossible de joindre le service.';
+    } finally { go.disabled = false; go.textContent = 'Analyser'; }
+  });
+</script>
+</body>
+</html>
