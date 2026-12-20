@@ -252,19 +252,3 @@ serveur déjà infecté. Le blocage d'un ransomware **en cours d'exécution** re
 
 - Le modèle est un fichier `joblib` (pickle) : ne chargez que des modèles dont vous maîtrisez la source.
 
-## Recommandation de déploiement
-`SCAN_POLICY=monitor` quelques semaines -> relire `audit.jsonl` (champ `indicators`) -> constituer la liste blanche
-des faux positifs -> passer en `block`. Prévoir une voie de recours (message « contactez le support », revue manuelle).
-
-## Avant de publier sur GitHub
-
-- Exclure `.venv/`, `__pycache__/`, les secrets (`.env`) et `audit.jsonl` au moyen d'un `.gitignore`.
-- Ne jamais committer de clé API réelle ni de fichiers personnels ou de malwares.
-- Vérifier les droits de redistribution de `pe_ransomware_detector.joblib` ; le conserver si sa publication est autorisée et indispensable aux tests.
-- Documenter l'état réel des tests : l'API a passé les tests observés, mais **la suite multiformat complète doit encore être relancée après correction de l'incompatibilité pypdf**.
-
-## Étape suivante : détection sur le système
-Un agent de surveillance (ex. `watchdog`) peut appeler ce service ou `scanner.py` à chaque nouveau fichier et mettre
-les SUSPECT en quarantaine. Pour stopper un chiffrement *en cours*, il faut en plus des signaux comportementaux :
-volume de fichiers réécrits par seconde, entropie des fichiers modifiés, changements d'extension en masse,
-suppression des copies fantômes, modification de fichiers « canaris » placés dans les dossiers sensibles.
